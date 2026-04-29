@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>貪吃蛇遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .score-board {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .score-board span {
+            font-weight: bold;
+        }
+
+        .p1-score {
+            color: #2ecc71;
+        }
+
+        .p2-score {
+            color: #3498db;
+        }
+
+        #gameCanvas {
+            border: 3px solid #333;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls {
+            margin-top: 20px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        #startBtn {
+            margin-top: 20px;
+            padding: 12px 40px;
+            font-size: 1.1rem;
+            background: #2ecc71;
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        #startBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.5);
+        }
+
+        #pauseBtn {
+            margin-top: 20px;
+            margin-left: 10px;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            background: #ffa502;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        #pauseBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 165, 2, 0.5);
+        }
+
+        .character-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .character-btn {
+            padding: 8px 12px;
+            font-size: 1.2rem;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .character-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .character-btn.selected {
+            border-color: #00ff88;
+            background: #1a3a2a;
+        }
+
+        .food-btn {
+            padding: 8px 12px;
+            font-size: 1.2rem;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .food-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .food-btn.selected {
+            border-color: #ff4757;
+            background: #3a1a1a;
+        }
+
+        .food-select-title {
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .mode-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff;
+        }
+
+        .mode-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mode-btn.selected {
+            border-color: #00ff88;
+            background: #1a3a2a;
+        }
+
+        .character-section {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 15px;
+        }
+
+        .character-section > div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .character-section h3 {
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <h1 id="gameTitle">🦊 貪吃狐 vs 🐱 貪吃貓</h1>
+    <div class="mode-select" id="modeSelect">
+        <button class="mode-btn selected" data-mode="single">單人模式</button>
+        <button class="mode-btn" data-mode="pvp">雙人對戰</button>
+        <button class="mode-btn" data-mode="ai">對戰 AI</button>
+    </div>
+    <div class="character-section" id="characterSections">
+        <div>
+            <h3>玩家 1 (WASD)</h3>
+            <div class="character-select" id="p1CharacterSelect">
+                <button class="character-btn selected" data-head="🦊" data-body="🟠" data-tail="🍊">🦊</button>
+                <button class="character-btn" data-head="🐶" data-body="🟤" data-tail="🦴">🐶</button>
+                <button class="character-btn" data-head="🐰" data-body="🩷" data-tail="🥕">🐰</button>
+                <button class="character-btn" data-head="🐼" data-body="⚫" data-tail="🎋">🐼</button>
+                <button class="character-btn" data-head="🐸" data-body="🟢" data-tail="💧">🐸</button>
+            </div>
+        </div>
+        <div class="hidden" id="p2Section">
+            <h3 id="p2Title">玩家 2 (方向鍵)</h3>
+            <div class="character-select" id="p2CharacterSelect">
+                <button class="character-btn selected" data-head="🐱" data-body="🟡" data-tail="🐟">🐱</button>
+                <button class="character-btn" data-head="🦊" data-body="🟠" data-tail="🍊">🦊</button>
+                <button class="character-btn" data-head="🐶" data-body="🟤" data-tail="🦴">🐶</button>
+                <button class="character-btn" data-head="🐰" data-body="🩷" data-tail="🥕">🐰</button>
+                <button class="character-btn" data-head="🐼" data-body="⚫" data-tail="🎋">🐼</button>
+            </div>
+        </div>
+    </div>
+    <div class="score-board">
+        <div>玩家 1: <span id="score" class="p1-score">0</span></div>
+        <div class="hidden" id="p2ScoreContainer">玩家 2: <span id="p2Score" class="p2-score">0</span></div>
+        <div>最高分: <span id="highScore">0</span></div>
+    </div>
+    <div class="food-select-title">食物（可多選）:</div>
+    <div class="character-select food-multi-select">
+        <button class="food-btn selected" data-emoji="🍎" data-points="10">🍎</button>
+        <button class="food-btn selected" data-emoji="🍕" data-points="10">🍕</button>
+        <button class="food-btn selected" data-emoji="🍔" data-points="10">🍔</button>
+        <button class="food-btn" data-emoji="🍩" data-points="10">🍩</button>
+        <button class="food-btn" data-emoji="🍪" data-points="10">🍪</button>
+        <button class="food-btn" data-emoji="🍫" data-points="10">🍫</button>
+        <button class="food-btn" data-emoji="🍦" data-points="10">🍦</button>
+        <button class="food-btn" data-emoji="🍟" data-points="10">🍟</button>
+        <button class="food-btn" data-emoji="🍣" data-points="10">🍣</button>
+        <button class="food-btn" data-emoji="🍤" data-points="10">🍤</button>
+        <button class="food-btn" data-emoji="🍰" data-points="10">🍰</button>
+        <button class="food-btn" data-emoji="🥑" data-points="10">🥑</button>
+    </div>
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <button id="startBtn">開始遊戲</button>
+    <button id="pauseBtn" style="display:none;">暫停</button>
+    <button id="restartBtn" style="display:none;">重新開始</button>
+    <div class="controls" id="controlsText">使用 W A S D 鍵控制，按空白鍵暫停</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const p2ScoreEl = document.getElementById('p2Score');
+        const highScoreEl = document.getElementById('highScore');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const modeSelect = document.getElementById('modeSelect');
+        const p2Section = document.getElementById('p2Section');
+        const p2ScoreContainer = document.getElementById('p2ScoreContainer');
+        const controlsText = document.getElementById('controlsText');
+
+        const GRID_SIZE = 20;
+        let TILE_COUNT = canvas.width / GRID_SIZE;
+
+        let snake = [];
+        let snake2 = [];
+        let foods = [];
+        const MAX_FOODS = 5;
+        let selectedFoods = [
+            { emoji: '🍎', points: 10 },
+            { emoji: '🍕', points: 10 },
+            { emoji: '🍔', points: 10 }
+        ];
+
+        document.querySelectorAll('.food-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('selected');
+                selectedFoods = [];
+                document.querySelectorAll('.food-btn.selected').forEach(b => {
+                    selectedFoods.push({
+                        emoji: b.dataset.emoji,
+                        points: parseInt(b.dataset.points)
+                    });
+                });
+                if (selectedFoods.length === 0) {
+                    btn.classList.add('selected');
+                    selectedFoods.push({
+                        emoji: btn.dataset.emoji,
+                        points: parseInt(btn.dataset.points)
+                    });
+                }
+                draw();
+            });
+        });
+
+        let direction = { x: 0, y: 0 };
+        let nextDirection = { x: 0, y: 0 };
+        let direction2 = { x: 0, y: 0 };
+        let nextDirection2 = { x: 0, y: 0 };
+        let score = 0;
+        let score2 = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameLoop = null;
+        let isRunning = false;
+        let isPaused = false;
+        let gameSpeed = 200;
+        let gameMode = 'single';
+        let p1SpeedUp = false;
+        let p2SpeedUp = false;
+
+        let p1Character = {
+            head: '🦊',
+            body: '🟠',
+            tail: '🍊'
+        };
+
+        let p2Character = {
+            head: '🐱',
+            body: '🟡',
+            tail: '🐟'
+        };
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameMode = btn.dataset.mode;
+                
+                if (gameMode === 'pvp' || gameMode === 'ai') {
+                    p2Section.classList.remove('hidden');
+                    p2ScoreContainer.classList.remove('hidden');
+                    if (gameMode === 'pvp') {
+                        controlsText.textContent = '玩家 1: W A S D 鍵 | 玩家 2: 方向鍵 | 空白鍵暫停';
+                        canvas.width = 600;
+                        canvas.height = 600;
+                        TILE_COUNT = canvas.width / GRID_SIZE;
+                    } else {
+                        controlsText.textContent = '玩家: W A S D 鍵或方向鍵 | ENTER 加速 | 空白鍵暫停';
+                        canvas.width = 400;
+                        canvas.height = 400;
+                        TILE_COUNT = canvas.width / GRID_SIZE;
+                    }
+                } else {
+                    p2Section.classList.add('hidden');
+                    p2ScoreContainer.classList.add('hidden');
+                    controlsText.textContent = '使用 W A S D 鍵或方向鍵控制，ENTER 加速，空白鍵暫停';
+                    canvas.width = 400;
+                    canvas.height = 400;
+                    TILE_COUNT = canvas.width / GRID_SIZE;
+                }
+                updateTitle();
+                draw();
+            });
+        });
+
+        function updateTitle() {
+            if (gameMode === 'pvp') {
+                document.getElementById('gameTitle').textContent = `${p1Character.head} vs ${p2Character.head}`;
+                document.getElementById('p2Title').textContent = '玩家 2 (方向鍵)';
+            } else if (gameMode === 'ai') {
+                document.getElementById('gameTitle').textContent = `${p1Character.head} vs 🤖`;
+                document.getElementById('p2Title').textContent = 'AI';
+            } else {
+                document.getElementById('gameTitle').textContent = `${p1Character.head} 貪吃狐`;
+            }
+        }
+
+        document.querySelectorAll('#p1CharacterSelect .character-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#p1CharacterSelect .character-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                p1Character = {
+                    head: btn.dataset.head,
+                    body: btn.dataset.body,
+                    tail: btn.dataset.tail
+                };
+                updateTitle();
+                draw();
+            });
+        });
+
+        document.querySelectorAll('#p2CharacterSelect .character-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (gameMode === 'ai') return;
+                document.querySelectorAll('#p2CharacterSelect .character-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                p2Character = {
+                    head: btn.dataset.head,
+                    body: btn.dataset.body,
+                    tail: btn.dataset.tail
+                };
+                updateTitle();
+                draw();
+            });
+        });
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playEatSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playGameOverSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.5);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playWinSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.2);
+            oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.4);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + 0.4);
+        }
+
+        highScoreEl.textContent = highScore;
+
+        function initGame() {
+            snake = [
+                { x: 3, y: 10 },
+                { x: 2, y: 10 },
+                { x: 1, y: 10 }
+            ];
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+
+            if (gameMode === 'pvp' || gameMode === 'ai') {
+                snake2 = [
+                    { x: 17, y: 10 },
+                    { x: 18, y: 10 },
+                    { x: 19, y: 10 }
+                ];
+                direction2 = { x: -1, y: 0 };
+                nextDirection2 = { x: -1, y: 0 };
+            }
+            
+            foods = [];
+            score = 0;
+            score2 = 0;
+            scoreEl.textContent = score;
+            p2ScoreEl.textContent = score2;
+            p1SpeedUp = false;
+            p2SpeedUp = false;
+            spawnFood();
+        }
+
+        function spawnFood() {
+            while (foods.length < MAX_FOODS) {
+                const randomFood = selectedFoods[Math.floor(Math.random() * selectedFoods.length)];
+                let newFood = {
+                    x: Math.floor(Math.random() * TILE_COUNT),
+                    y: Math.floor(Math.random() * TILE_COUNT),
+                    emoji: randomFood.emoji,
+                    points: randomFood.points
+                };
+                
+                let validPosition = true;
+                for (let segment of snake) {
+                    if (segment.x === newFood.x && segment.y === newFood.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+                if (gameMode === 'pvp' || gameMode === 'ai') {
+                    for (let segment of snake2) {
+                        if (segment.x === newFood.x && segment.y === newFood.y) {
+                            validPosition = false;
+                            break;
+                        }
+                    }
+                }
+                for (let f of foods) {
+                    if (f.x === newFood.x && f.y === newFood.y) {
+                        validPosition = false;
+                        break;
+                    }
+                }
+                
+                if (validPosition) {
+                    foods.push(newFood);
+                }
+            }
+        }
+
+        let aiDirectionVal = { x: -1, y: 0 };
+
+        function getManhattanDistance(a, b) {
+            return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        }
+
+        function findNearestFood(snakeBody) {
+            let nearestFood = null;
+            let minDist = Infinity;
+            for (let f of foods) {
+                const dist = getManhattanDistance(snakeBody[0], f);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearestFood = f;
+                }
+            }
+            return nearestFood;
+        }
+
+        function isValidMove(x, y, snakeBody, otherSnake) {
+            if (x < 0 || x >= TILE_COUNT || y < 0 || y >= TILE_COUNT) {
+                return false;
+            }
+            for (let segment of snakeBody) {
+                if (x === segment.x && y === segment.y) {
+                    return false;
+                }
+            }
+            if (otherSnake) {
+                for (let segment of otherSnake) {
+                    if (x === segment.x && y === segment.y) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function getAIMove() {
+            const head = snake2[0];
+            const target = findNearestFood(snake2);
+            
+            const possibleMoves = [
+                { x: 1, y: 0 },
+                { x: -1, y: 0 },
+                { x: 0, y: 1 },
+                { x: 0, y: -1 }
+            ];
+
+            const invalidMoves = [
+                { x: -aiDirectionVal.x, y: -aiDirectionVal.y }
+            ];
+
+            let scoredMoves = [];
+            
+            for (let move of possibleMoves) {
+                let isInvalid = false;
+                for (let inv of invalidMoves) {
+                    if (move.x === inv.x && move.y === inv.y) {
+                        isInvalid = true;
+                        break;
+                    }
+                }
+                if (isInvalid) continue;
+
+                if (!isValidMove(head.x + move.x, head.y + move.y, snake2, snake)) {
+                    continue;
+                }
+
+                let score = 0;
+                
+                if (target) {
+                    const distToTarget = getManhattanDistance(
+                        { x: head.x + move.x, y: head.y + move.y },
+                        target
+                    );
+                    score += (TILE_COUNT * 2 - distToTarget) * 10;
+                }
+
+                const borderDist = Math.min(
+                    head.x + move.x + 1,
+                    TILE_COUNT - (head.x + move.x),
+                    head.y + move.y + 1,
+                    TILE_COUNT - (head.y + move.y)
+                );
+                score += borderDist * 2;
+
+                scoredMoves.push({ move, score });
+            }
+
+            if (scoredMoves.length === 0) {
+                return aiDirectionVal;
+            }
+
+            scoredMoves.sort((a, b) => b.score - a.score);
+            return scoredMoves[0].move;
+        }
+
+        function updateP2(extraMove = false) {
+            if (gameMode !== 'pvp' && gameMode !== 'ai') return;
+            
+            if (gameMode === 'ai') {
+                nextDirection2 = getAIMove();
+                aiDirectionVal = nextDirection2;
+            }
+            
+            direction2 = nextDirection2;
+
+            const head = { 
+                x: snake2[0].x + direction2.x, 
+                y: snake2[0].y + direction2.y 
+            };
+
+            if (head.x < 0 || head.x >= TILE_COUNT || 
+                head.y < 0 || head.y >= TILE_COUNT) {
+                gameOver('p1');
+                return;
+            }
+
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver('p1');
+                    return;
+                }
+            }
+
+            for (let segment of snake2) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver('p1');
+                    return;
+                }
+            }
+
+            snake2.unshift(head);
+
+            let foodEaten = false;
+            for (let i = foods.length - 1; i >= 0; i--) {
+                if (head.x === foods[i].x && head.y === foods[i].y) {
+                    score2 += foods[i].points;
+                    p2ScoreEl.textContent = score2;
+                    foods.splice(i, 1);
+                    foodEaten = true;
+                }
+            }
+            if (foodEaten) {
+                spawnFood();
+            } else if (!extraMove) {
+                snake2.pop();
+            }
+        }
+
+        function update(extraMove = false) {
+            direction = nextDirection;
+
+            const head = { 
+                x: snake[0].x + direction.x, 
+                y: snake[0].y + direction.y 
+            };
+
+            if (head.x < 0 || head.x >= TILE_COUNT || 
+                head.y < 0 || head.y >= TILE_COUNT) {
+                gameOver('p2');
+                return;
+            }
+
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver('p2');
+                    return;
+                }
+            }
+
+            if (gameMode === 'pvp' || gameMode === 'ai') {
+                for (let segment of snake2) {
+                    if (head.x === segment.x && head.y === segment.y) {
+                        gameOver('p2');
+                        return;
+                    }
+                }
+                
+                if (head.x === snake2[0].x && head.y === snake2[0].y) {
+                    gameOver('p2');
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            let foodEaten = false;
+            for (let i = foods.length - 1; i >= 0; i--) {
+                if (head.x === foods[i].x && head.y === foods[i].y) {
+                    score += foods[i].points;
+                    scoreEl.textContent = score;
+                    playEatSound();
+                    foods.splice(i, 1);
+                    foodEaten = true;
+                }
+            }
+
+            if (foodEaten) {
+                spawnFood();
+            } else if (!extraMove) {
+                snake.pop();
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < TILE_COUNT; i++) {
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.beginPath();
+                ctx.moveTo(i * GRID_SIZE, 0);
+                ctx.lineTo(i * GRID_SIZE, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * GRID_SIZE);
+                ctx.lineTo(canvas.width, i * GRID_SIZE);
+                ctx.stroke();
+            }
+
+            if ((gameMode === 'pvp' || gameMode === 'ai') && snake2.length > 0) {
+                const char = gameMode === 'ai' ? 
+                    { head: '🤖', body: '🔵', tail: '⚡' } : p2Character;
+                for (let i = 0; i < snake2.length; i++) {
+                    const x = snake2[i].x * GRID_SIZE + GRID_SIZE/2;
+                    const y = snake2[i].y * GRID_SIZE + GRID_SIZE/2;
+                    
+                    ctx.font = '18px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    let emoji;
+                    if (i === 0) {
+                        emoji = char.head;
+                    } else if (i === snake2.length - 1) {
+                        emoji = char.tail;
+                    } else {
+                        emoji = char.body;
+                    }
+                    ctx.fillText(emoji, x, y + 1);
+                }
+            }
+
+            for (let i = 0; i < snake.length; i++) {
+                const x = snake[i].x * GRID_SIZE + GRID_SIZE/2;
+                const y = snake[i].y * GRID_SIZE + GRID_SIZE/2;
+                
+                ctx.font = '18px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                let emoji;
+                if (i === 0) {
+                    emoji = p1Character.head;
+                } else if (i === snake.length - 1) {
+                    emoji = p1Character.tail;
+                } else {
+                    emoji = p1Character.body;
+                }
+                ctx.fillText(emoji, x, y + 1);
+            }
+
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let f of foods) {
+                ctx.fillText(
+                    f.emoji,
+                    f.x * GRID_SIZE + GRID_SIZE/2,
+                    f.y * GRID_SIZE + GRID_SIZE/2 + 1
+                );
+            }
+            ctx.textBaseline = 'alphabetic';
+        }
+
+        function gameOver(winner) {
+            isRunning = false;
+            isPaused = false;
+            clearInterval(gameLoop);
+            playGameOverSound();
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('snakeHighScore', highScore);
+                highScoreEl.textContent = highScore;
+            }
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.font = 'bold 40px Arial';
+            ctx.textAlign = 'center';
+            
+            if (gameMode === 'pvp') {
+                if (winner === 'p1') {
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillText('玩家 1 贏! 🎉', canvas.width/2, canvas.height/2 - 20);
+                    playWinSound();
+                } else if (winner === 'p2') {
+                    ctx.fillStyle = '#3498db';
+                    ctx.fillText('玩家 2 贏! 🎉', canvas.width/2, canvas.height/2 - 20);
+                    playWinSound();
+                } else {
+                    ctx.fillText('平手! 🤝', canvas.width/2, canvas.height/2 - 20);
+                }
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.fillText(`玩家 1: ${score} vs 玩家 2: ${score2}`, canvas.width/2, canvas.height/2 + 30);
+            } else if (gameMode === 'ai') {
+                if (winner === 'p1') {
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillText('你贏了! 🎉', canvas.width/2, canvas.height/2 - 20);
+                    playWinSound();
+                } else if (winner === 'p2') {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.fillText('AI 贏了! 🤖', canvas.width/2, canvas.height/2 - 20);
+                } else {
+                    ctx.fillText('平手! 🤝', canvas.width/2, canvas.height/2 - 20);
+                }
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.fillText(`你: ${score} vs AI: ${score2}`, canvas.width/2, canvas.height/2 + 30);
+            } else {
+                ctx.fillStyle = '#ff4757';
+                ctx.fillText('遊戲結束!', canvas.width/2, canvas.height/2);
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.fillText(`最終分數: ${score}`, canvas.width/2, canvas.height/2 + 40);
+            }
+            
+            startBtn.textContent = '重新開始';
+            startBtn.style.display = 'inline-block';
+            pauseBtn.style.display = 'none';
+            restartBtn.style.display = 'none';
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? '繼續' : '暫停';
+            if (isPaused) {
+                clearInterval(gameLoop);
+            } else {
+                gameLoop = setInterval(gameStep, gameSpeed);
+            }
+        }
+
+        function gameStep() {
+            let p1Extra = p1SpeedUp && snake.length > 3;
+            let p2Extra = (gameMode === 'pvp') && p2SpeedUp && snake2.length > 3;
+            
+            if (gameMode === 'pvp' || gameMode === 'ai') {
+                updateP2(p2Extra);
+                if (!isRunning) return;
+            }
+            
+            update(p1Extra);
+            if (!isRunning) return;
+            
+            if (isRunning) draw();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (e.key === ' ' && isRunning) {
+                togglePause();
+                e.preventDefault();
+                return;
+            }
+            
+            if (!isRunning || isPaused) return;
+            
+            switch(e.key) {
+                case 'w':
+                case 'W':
+                    if (direction.y !== 1) nextDirection = { x: 0, y: -1 };
+                    break;
+                case 's':
+                case 'S':
+                    if (direction.y !== -1) nextDirection = { x: 0, y: 1 };
+                    break;
+                case 'a':
+                case 'A':
+                    if (direction.x !== 1) nextDirection = { x: -1, y: 0 };
+                    break;
+                case 'd':
+                case 'D':
+                    if (direction.x !== -1) nextDirection = { x: 1, y: 0 };
+                    break;
+                case 'ArrowUp':
+                    if (gameMode === 'pvp' && direction2.y !== 1) nextDirection2 = { x: 0, y: -1 };
+                    break;
+                case 'ArrowDown':
+                    if (gameMode === 'pvp' && direction2.y !== -1) nextDirection2 = { x: 0, y: 1 };
+                    break;
+                case 'ArrowLeft':
+                    if (gameMode === 'pvp' && direction2.x !== 1) nextDirection2 = { x: -1, y: 0 };
+                    break;
+                case 'ArrowRight':
+                    if (gameMode === 'pvp' && direction2.x !== -1) nextDirection2 = { x: 1, y: 0 };
+                    break;
+                case 'Enter':
+                    if (gameMode !== 'pvp' && !p1SpeedUp && snake.length > 3) {
+                        p1SpeedUp = true;
+                    }
+                    break;
+            }
+            e.preventDefault();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                p1SpeedUp = false;
+            }
+            if (e.key === 'Enter') {
+                p2SpeedUp = false;
+            }
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (isRunning) return;
+            initGame();
+            isRunning = true;
+            isPaused = false;
+            startBtn.style.display = 'none';
+            pauseBtn.style.display = 'inline-block';
+            restartBtn.style.display = 'inline-block';
+            pauseBtn.textContent = '暫停';
+            draw();
+            gameLoop = setInterval(gameStep, gameSpeed);
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+
+        restartBtn.addEventListener('click', () => {
+            initGame();
+            isRunning = true;
+            isPaused = false;
+            pauseBtn.textContent = '暫停';
+            draw();
+            clearInterval(gameLoop);
+            gameLoop = setInterval(gameStep, gameSpeed);
+        });
+
+        initGame();
+        draw();
+    </script>
+</body>
+</html>
